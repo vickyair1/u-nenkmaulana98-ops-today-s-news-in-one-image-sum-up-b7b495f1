@@ -24,6 +24,9 @@ FONT_DIRS = ["/usr/share/fonts/truetype/dejavu/", "/usr/share/fonts/truetype/"]
 
 
 def font(name, size):
+    # Font sizes must be whole points: some Pillow builds reject
+    # fractional sizes in truetype/load_default and exit the run.
+    size = int(round(size))
     for d in FONT_DIRS:
         p = d + name
         if os.path.exists(p):
@@ -234,7 +237,7 @@ def main():
     for i, (num, lab) in enumerate(stats):
         cx = M + i * sw + 12
         d.text((cx, ny + 6), num, font=font(SERIF_B, 26), fill=NAVY)
-        text_block(d, cx, ny + 38, lab, font(SANS, 11.5), sw - 16, 13, fill=GREY, max_lines=1)
+        text_block(d, cx, ny + 38, lab, font(SANS, 11), sw - 16, 13, fill=GREY, max_lines=1)
         if i:
             d.line([M + i * sw, ny + 8, M + i * sw, ny + 50], fill=LINE, width=2)
 
@@ -316,15 +319,16 @@ def main():
                font(SANS, 12), W - 2 * M - 24, 15.5, fill=(64, 66, 76), max_lines=2)
 
     d.text((M, H - 26), "Every story above was reported on Sunday 6 December 2026 (UTC) or happens today; background is labelled with its true date. Running edition, as reported by 03:00 UTC.",
-           font=font(SANS, 11.5), fill=GREY)
+           font=font(SANS, 11), fill=GREY)
 
-    out_dir = "/output"
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     try:
         os.makedirs(out_dir, exist_ok=True)
         out = os.path.join(out_dir, "entry.png")
     except OSError:
         out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.png")
     img.save(out, "PNG", optimize=True)
+    os.chmod(out, 0o644)
     print("wrote", out)
 
 
